@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="../artwork/Notes.png">
+<title>Spoken Notes + Camera Takes</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="timeline.js"></script>
+<script defer src="train.js"></script>
+<script defer src="demo.js"></script>
+<main>
+  <header>
+    <h1>Spoken Notes <span>+</span> Camera Takes</h1>
+    <nav><a href="../index.html">Watch the films</a></nav>
+  </header>
+  <p class="intro">Two angles, one clock. <span>Try a simulation with no sign-in, camera or microphone.</span></p>
+  <section id="player" tabindex="-1" aria-label="Simulated train cameras">
+    <div class="views" id="views">
+      <figure><canvas id="side" width="1200" height="630" aria-label="Side view of a train on a mountain viaduct"></canvas><figcaption><b>A</b> Side view</figcaption></figure>
+      <figure><canvas id="above" width="1200" height="630" aria-label="Overhead view of the same train"></canvas><figcaption><b>B</b> Overhead</figcaption></figure>
+      <div id="gap" role="status" hidden>
+        <strong>Simulated gap · 0:20–0:30</strong>
+        <span>Both views resume at 0:30. You can still add a note.</span>
+      </div>
+    </div>
+    <div class="transport">
+      <button id="toggle" type="button">Play</button>
+      <div><strong id="elapsed" role="timer">00:00.000</strong><small id="state" role="status">Paused</small></div>
+      <div class="track">
+        <input id="seek" aria-label="Timeline in milliseconds" type="range" value="0" min="0" max="60000" step="1">
+        <div class="scale" aria-hidden="true"><span>0:00</span><span>0:10</span><span>0:20</span><span>0:30</span><span>0:40</span><span>0:50</span><span>1:00</span></div>
+      </div>
+      <div class="chapter"><small>Sample playback</small><strong id="chapter">Across the valley</strong></div>
+    </div>
+  </section>
+  <div class="columns">
+    <form autocomplete="off">
+      <label for="draft">Add a thought</label>
+      <div class="line">
+        <input id="draft" placeholder="What caught your eye?" maxlength="400" required autocomplete="off" spellcheck="false">
+        <button id="add" disabled>Add note</button>
+      </div>
+      <small>Press Play, then add a note. Select an underlined timestamp to return to that moment. Notes saved while paused or during the gap have no match.</small>
+      <p id="feedback" role="status"></p>
+    </form>
+    <section>
+      <div class="line"><h2>Your notes</h2>
+        <input type="search" id="search" aria-label="Search notes" placeholder="Search notes" autocomplete="off" spellcheck="false">
+      </div>
+      <ol id="entries"></ol>
+    </section>
+  </div>
+  <footer>Sample scenes only. Notes stay in this tab until you reload.</footer>
+</main>
+</html>
