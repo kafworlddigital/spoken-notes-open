@@ -22,7 +22,7 @@ video{margin-top:18px;aspect-ratio:16/9}section{display:grid;grid-template-colum
 <figure><a href="media/replay.png"><img src="media/replay.png" alt="An entry in the notebook linked to the sample scene"></a><figcaption>Pick a timestamp to return to the moment you saved.</figcaption></figure>
 <figure><a href="media/unmatched.png"><img src="media/unmatched.png" alt="A note with no matching playback"></a><figcaption>Keep your note even when there is no playback match.</figcaption></figure>
 </div><figure><a href="media/mobile.png"><img src="media/mobile.png" alt="The two viewpoints on a narrow mobile screen"></a><figcaption>The same sample on a phone.</figcaption></figure></section>
-<footer><strong>KAF World Digital</strong><nav><a href="https://github.com/kafworlddigital/spoken-notes-open">Spoken Notes on GitHub</a><a href="https://github.com/kafworlddigital/camera-takes-open">Camera Takes on GitHub</a></nav></footer></main><script>
+<footer><strong>KAF World Digital</strong><nav><a href="rights.html">Code and media rights</a><a href="https://github.com/kafworlddigital/spoken-notes-open">Spoken Notes on GitHub</a><a href="https://github.com/kafworlddigital/camera-takes-open">Camera Takes on GitHub</a></nav></footer></main><script>
 const el=s=>document.getElementById(s)
 function choose(long){let v=el('film');v.pause();v.src='media/Spoken-Notes-'+(long?'60':'20')+'s.mp4';el('long').setAttribute('aria-pressed',String(long));el('short').setAttribute('aria-pressed',String(!long))}
 el('long').onclick=()=>choose(true);el('short').onclick=()=>choose(false);if(location.search.includes('tour'))choose(true)

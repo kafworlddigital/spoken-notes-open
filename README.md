@@ -43,4 +43,8 @@ Run [Camera Takes](https://github.com/kafworlddigital/camera-takes-open) on the 
 
 [Recording and recovery guide](GUIDE.md) · [Timing format](TIMING.md) · [Development and tests](CONTRIBUTING.md) · [Credits and rights](NOTICE.md)
 
-Built by [KAF World Digital](https://github.com/kafworlddigital). Public source for inspection. [Reuse is restricted](NOTICE.md).
+## Licence
+
+The code is available under the [MIT licence](LICENSE). KAF World Digital retains all rights to the [branding, icons, artwork and videos](NOTICE.md).
+
+Built by [KAF World Digital](https://github.com/kafworlddigital).
