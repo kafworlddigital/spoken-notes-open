@@ -8,22 +8,61 @@ main{max-width:1120px;margin:auto;padding:32px 5vw}nav,header{display:flex;align
 footer{border-top:1px solid #344556;margin-top:24px;padding:24px 0;display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px}a{color:#9ccbff;text-decoration:none}a:hover{text-decoration:underline}h1{font-size:clamp(32px,5vw,64px);letter-spacing:-.05em;line-height:1.03;margin:56px 0 14px;max-width:820px}
 h2{font-size:26px;letter-spacing:-.025em}p,figcaption{color:#b4c3c6}button{cursor:pointer;font:inherit;font-weight:600;background:#19272d;color:#f8f4ea;border:none;border-radius:8px;padding:12px 18px}
 button[aria-pressed=true]{background:#9ccbff;color:#101923}video,img{width:100%;display:block;border-radius:12px;background:#080d0f}
-video{margin-top:18px;aspect-ratio:16/9}section{display:grid;grid-template-columns:2fr 1fr;gap:24px}figure{margin:0 0 24px}figcaption{margin:10px 0}strong{letter-spacing:-.02em}
-@media(max-width:670px){section{display:block}header{margin-top:25px}nav{justify-content:start}}
+video{margin-top:18px;aspect-ratio:16/9}#gallery{display:grid;grid-template-columns:2fr 1fr;gap:24px}figure{margin:0 0 24px}figcaption{margin:10px 0}strong{letter-spacing:-.02em}
+#switch{scroll-margin-top:20px}
+#switch header{margin:30px 0 16px}
+#switch h2{margin:0}
+button:focus-visible{outline:3px solid #f9ac54;outline-offset:4px}
+.sn-demo:not([hidden]){display:flex;gap:18px;align-items:center}
+/* The two 160 × 80 halves of the Mac artwork each have an 8px transparent margin. */
+.sn-switch{flex:none;width:108px;height:48px;position:relative;border-radius:24px;
+  background:#12161c;color:#9ccbff;font:700 19px/1 system-ui,sans-serif;padding:0}
+.sn-switch::after{content:"";position:absolute;inset:0;border-radius:inherit;background:url(artwork/switch.png) -6px -6px/240px 60px no-repeat}
+.sn-switch[aria-checked=true]{background:#9ccbff;color:#12161c}
+.sn-switch[aria-checked=true]::after{background-position:-126px -6px}
+@media(hover:hover){
+  .sn-switch:hover{box-shadow:0 0 0 3px #9ccbff80}
+  .sn-switch:active{transform:translateY(1px)}
+}
+@media(forced-colors:active){
+  .sn-switch::after{display:none}
+  .sn-switch{border:2px solid ButtonText}
+  button[aria-pressed=true]{text-decoration:underline}
+}
+#sn-help{font-size:15px;color:#b4c3c6}
+#jump{position:relative;color:#9ccbff;padding:0 5px;margin-inline-start:6px;background:none;text-decoration:underline;text-underline-offset:4px;outline-offset:2px}
+#jump::before{content:"";position:absolute;inset:-10px 0}
+@media(max-width:670px){
+  #gallery{display:block}nav{justify-content:start;gap:10px}
+  #switch header{gap:12px}
+  .sn-demo:not([hidden]){gap:12px}
+  .sn-demo{font-size:16px;min-height:4.5em}
+  #sn-help{font-size:14px}
+}
+/* Keep the switch and film still as the instructions wrap on small screens. */
+@media(max-width:420px){.sn-demo{min-height:5.75em}}
+@media(max-width:365px){.sn-demo{min-height:7em}}
 </style><main>
 <nav><strong>Spoken Notes <span style="color:#f9ac54">+</span> Camera Takes</strong><a href="demo/index.html">Try the train demo ↗</a></nav>
 <h1>Where was the train when you had that thought?</h1>
-<p>Watch a note bring two camera angles back to the same moment. Both films use the interactive simulation and play without sound.</p>
-<header><h2>Watch the demo</h2><nav><button aria-pressed="true" id="short">20s trailer</button><button aria-pressed="false" id="long">60s tour</button></nav></header>
+<p>Watch a note bring two camera angles back to the same moment. Both films are silent simulations.</p>
+<section id="switch" aria-labelledby="film-heading">
+<header><h2 id="film-heading">Watch the demo</h2><nav aria-label="Choose a film"><button aria-pressed="true" id="short">20s trailer</button><button aria-pressed="false" id="long">60s tour</button></nav></header>
+<div class="sn-demo" hidden>
+  <button type="button" class="sn-switch" role="switch" aria-checked="false" aria-label="Spoken Notes demo" aria-describedby="sn-status sn-help">Off</button>
+  <div>
+    <div role="status" aria-atomic="true"><span id="sn-status">Switch on to play. Switch off to pin a sample note.</span> <button type="button" id="jump" hidden></button></div>
+    <div id="sn-help">This demo never uses your microphone.</div>
+  </div>
+</div>
 <video id="film" controls playsinline preload="metadata" poster="media/cover.png" src="media/Spoken-Notes-20s.mp4">Open the MP4s in the media folder.</video>
+</section>
 <h2 id="screenshots">Inside the demo</h2>
-<section><div>
+<section id="gallery"><div>
 <figure><a href="media/desktop.png"><img src="media/desktop.png" alt="Side and overhead views of the model train"></a><figcaption>Watch two angles on a single timeline.</figcaption></figure>
 <figure><a href="media/replay.png"><img src="media/replay.png" alt="An entry in the notebook linked to the sample scene"></a><figcaption>Pick a timestamp to return to the moment you saved.</figcaption></figure>
 <figure><a href="media/unmatched.png"><img src="media/unmatched.png" alt="A note with no matching playback"></a><figcaption>Keep your note even when there is no playback match.</figcaption></figure>
 </div><figure><a href="media/mobile.png"><img src="media/mobile.png" alt="The two viewpoints on a narrow mobile screen"></a><figcaption>The same sample on a phone.</figcaption></figure></section>
-<footer><strong>KAF World Digital</strong><nav><a href="rights.html">Code and media rights</a><a href="https://github.com/kafworlddigital/spoken-notes-open">Spoken Notes on GitHub</a><a href="https://github.com/kafworlddigital/camera-takes-open">Camera Takes on GitHub</a></nav></footer></main><script>
-const el=s=>document.getElementById(s)
-function choose(long){let v=el('film');v.pause();v.src='media/Spoken-Notes-'+(long?'60':'20')+'s.mp4';el('long').setAttribute('aria-pressed',String(long));el('short').setAttribute('aria-pressed',String(!long))}
-el('long').onclick=()=>choose(true);el('short').onclick=()=>choose(false);if(location.search.includes('tour'))choose(true)
-</script></html>
+<footer><strong>KAF World Digital</strong><nav><a href="rights.html">Code and media rights</a><a href="https://github.com/kafworlddigital/spoken-notes-open">Spoken Notes on GitHub</a><a href="https://github.com/kafworlddigital/camera-takes-open">Camera Takes on GitHub</a></nav></footer></main>
+<script src="switch.js"></script>
+</html>

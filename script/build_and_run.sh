@@ -16,7 +16,7 @@ cat >"$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleName</key><string>Spoken Notes Local</string>
 <key>NSMicrophoneUsageDescription</key><string>Record short sound clips on this Mac when you start listening.</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleVersion</key><string>3</string>
 <key>CFBundleShortVersionString</key><string>1.0</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSPrincipalClass</key><string>NSApplication</string>

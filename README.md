@@ -2,15 +2,19 @@
 
 # Spoken Notes
 
-Type a note or let sound start a recording. The Mac app, **Spoken Notes Local**, saves both as timestamped files. It records audio and text only. It does not transcribe speech. Any loud enough sound can trigger a clip.
+Type a note or let sound start a recording. **Spoken Notes Local** saves both as timestamped files on your Mac.
 
-The demo and silent films simulate how notes and video fit together. They jump to a note automatically. With a real take, use the saved offset in your video player.
+[![Spoken Notes floating switch in its Off and On states. Try it on the train film.](docs/artwork/switch.png)](https://kafworlddigital.github.io/spoken-notes-open/#switch)
 
-[**Try the train demo**](https://kafworlddigital.github.io/spoken-notes-open/demo/) · [20-second simulation trailer](https://kafworlddigital.github.io/spoken-notes-open/) · [60-second simulation tour](https://kafworlddigital.github.io/spoken-notes-open/?tour) · [Download the source](https://github.com/kafworlddigital/spoken-notes-open/archive/refs/heads/main.zip)
+The app starts paused. Drag the floating switch where you want it. It stays in view when you minimise the window. **On** means the app is receiving microphone input. Switch **Off** to pause listening and save any clip in progress.
 
-## Try it in a browser
+[**Try the switch on the 20-second film**](https://kafworlddigital.github.io/spoken-notes-open/#switch) · [60-second tour](https://kafworlddigital.github.io/spoken-notes-open/?tour#switch) · [Download the source](https://github.com/kafworlddigital/spoken-notes-open/archive/refs/heads/main.zip)
 
-Press **Play**. As the orange engine crosses the bridge, write a note. Let the train move on, then select the note’s timestamp. Both camera angles jump back to that instant.
+Both films are silent simulations. Switch on to play, then switch off to pin a sample note. Let the train move on and click the note’s timestamp to jump back. The page never uses your microphone.
+
+## Try the two camera angles
+
+Open the [interactive train demo](https://kafworlddigital.github.io/spoken-notes-open/demo/) and press **Play**. As the orange engine crosses the bridge, write a note. Let the train move on, then select the note’s timestamp. Both camera angles jump back to that instant.
 
 Try [the gap at 24 seconds](https://kafworlddigital.github.io/spoken-notes-open/demo/#t=24000). Press **Play** and add a note before 30 seconds. The note stays in the list, with no link to footage that doesn’t exist.
 
@@ -26,7 +30,9 @@ bash script/build_and_run.sh
 
 The app opens paused. Type a thought and press **Return**. Choose **Show files** to see the text file. You can do this without granting microphone access.
 
-To record, get everyone’s permission, choose a microphone and select **Start listening**. Select **Pause & save** to finish and play it back. Quitting saves any non-empty draft.
+To record, get everyone’s permission, choose a microphone and click the floating switch or **Start listening**. Any loud enough sound can start a clip. Switch off or select **Pause & save** to finish, then play the clip back.
+
+Use **View → Show floating microphone** to hide or restore the switch. Closing the window stops listening. Quitting saves any non-empty draft.
 
 ## What gets saved
 

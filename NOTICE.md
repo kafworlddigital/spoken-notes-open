@@ -11,7 +11,7 @@ The [MIT licence](LICENSE) covers the app and demo code, build scripts, tests an
 KAF World Digital reserves all rights to its branding, artwork and media. These are outside the MIT licence.
 
 - The KAF World Digital, Spoken Notes and Camera Takes names, logos and app icon designs, including the rendered icons.
-- The icon artwork in `artwork/Notes.icon/` and the icons and banner in `docs/artwork/`.
+- The icon artwork in `artwork/Notes.icon/` and the icons, floating switch artwork and banner in `docs/artwork/`.
 - The illustrations, screenshots, cover art and both promotional videos in `docs/media/`.
 
 The MIT licence grants no trademark rights. When distributing your own build, use your own branding and media unless you have separate permission for ours.

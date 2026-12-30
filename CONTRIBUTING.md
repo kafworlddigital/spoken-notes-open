@@ -11,6 +11,8 @@ The output is `dist/Spoken Notes Local.app`. The Swift package has no external d
 
 The build script signs the app locally. It produces a developer build without a notarised installer. No build step starts a recording.
 
+The [floating microphone](Sources/SpokenNotes/MicrophonePanel.swift) shares the notebook’s capture controller. [Switch tests](Tests/SpokenNotesTests/MicrophonePanelTests.swift) use simulated input. When changing the control, check that a delayed permission response cannot restart a cancelled session and that dragging never toggles recording.
+
 ## Train demo
 
 Run `node --test docs/demo/timeline.test.js` with Node.js 18 or later. Open `docs/demo/index.html` in a browser to check playback, a note written during the gap and a note written while paused.

@@ -2,12 +2,12 @@ import SwiftUI
 import AVFoundation
 import AppKit
 
-final class Controller: ObservableObject {
-    let mic=Microphone()
-    let box=Outbox()
+@MainActor final class Controller: ObservableObject {
+    private let mic: AudioInput
+    let box: Outbox
     @Published var inputs=[AVCaptureDevice]()
     @Published var selected=""
-    @Published var active=false
+    @Published private(set) var capture = MicDisplay.off
     @Published var state="Paused"
     @Published var level=0.0
     @Published var items=[Clip]()
@@ -16,22 +16,28 @@ final class Controller: ObservableObject {
     @Published var playing=""
     private var player:AVAudioPlayer?
     private var generation=0
-    init(){
-        mic.status={ [weak self] status,level,on in
-            DispatchQueue.main.async {
-                guard let self else{return}
-                if !self.active && on{return}
-                self.state=status;self.level=level;self.active=on
-            }
+    var active: Bool {
+        switch capture {
+        case .requesting, .starting, .on, .pausing: return true
+        default: return false
         }
-        mic.saved={ [weak self] in DispatchQueue.main.async {self?.refresh()} }
+    }
+    var display: MicDisplay {
+        if !playing.isEmpty { return .unavailable("Stop playback before listening.") }
+        if !active && selected.isEmpty { return .unavailable("Choose a microphone.") }
+        return capture
+    }
+    init(mic: AudioInput = Microphone(), box: Outbox = Outbox()) {
+        self.mic = mic
+        self.box = box
         refresh()
     }
     func refresh(){
         if !active{
-            inputs=Microphone.devices()
+            let available = mic.inputs()
+            inputs = available.devices
             if !inputs.contains(where:{$0.uniqueID==selected}){
-                selected=AVCaptureDevice.default(for:.audio)?.uniqueID ?? inputs.first?.uniqueID ?? ""
+                selected = available.preferred ?? inputs.first?.uniqueID ?? ""
             }
         }
         do{items=try box.recent()}catch{self.error="Could not read the Clips folder."}
@@ -40,24 +46,64 @@ final class Controller: ObservableObject {
         do{try box.type(draft,at:Date());draft="";error="";refresh()}
         catch{self.error="Note not saved. Your draft is still here."}
     }
-    func start(){
-        stopPlayback()
-        generation+=1
-        let now=generation
-        active=true;state="Starting…";error=""
-        AVCaptureDevice.requestAccess(for:.audio){ [weak self] granted in
-            DispatchQueue.main.async{
-                guard let self, self.active, self.generation==now else{return}
+    func start() {
+        guard !active, !selected.isEmpty, playing.isEmpty else { return }
+        generation += 1
+        let token = generation
+        capture = .requesting
+        state = "Waiting for microphone access…"
+        error = ""
+        mic.requestAccess { [weak self] granted in
+            DispatchQueue.main.async {
+                guard let self, self.generation == token, self.capture == .requesting else { return }
                 guard granted else {
-                    self.active=false;self.state="Microphone access required";return
+                    self.state = "Allow microphone access in Privacy & Security."
+                    self.capture = .unavailable(self.state)
+                    return
                 }
-                self.mic.start(id:self.selected,outbox:self.box)
+                self.capture = .starting
+                self.state = "Starting…"
+                self.mic.start(id: self.selected, outbox: self.box) { [weak self] event in
+                    DispatchQueue.main.async {
+                        guard let self, self.generation == token, self.active else { return }
+                        self.receive(event)
+                    }
+                }
             }
         }
     }
-    func pause(){
-        generation+=1;active=false;level=0;state="Paused"
-        mic.close();stopPlayback();refresh()
+    private func receive(_ event: InputEvent) {
+        switch event {
+        case .samples(let recording, let meter):
+            guard capture == .starting || capture == .on else { return }
+            if capture != .on { capture = .on }
+            state = recording ? "Capturing sound" : "Listening"
+            level = meter
+        case .saved:
+            refresh()
+        case .stopped(let reason):
+            capture = reason.map(MicDisplay.failed) ?? .off
+            state = reason ?? "Paused"
+            level = 0
+            refresh()
+        }
+    }
+    func pause() {
+        guard active, capture != .pausing else { return }
+        if capture == .requesting {
+            receive(.stopped(error: nil))
+        } else {
+            capture = .pausing
+            state = "Pausing…"
+            mic.pause()
+        }
+    }
+    func close() {
+        // Closing must wait for the last clip, even if a pause is already queued.
+        generation += 1
+        mic.close()
+        stopPlayback()
+        if active { receive(.stopped(error: nil)) }
     }
     func stopPlayback(){player?.stop();player=nil;playing=""}
     func play(_ item:Clip){
@@ -75,7 +121,7 @@ final class Controller: ObservableObject {
     }
 }
 
-struct Notebook:View {
+@MainActor struct Notebook:View {
     @ObservedObject var model:Controller
     var body: some View{
         VStack(alignment:.leading,spacing:16){
@@ -94,10 +140,10 @@ struct Notebook:View {
                 Button(model.active ? "Pause & save" : "Start listening"){
                     if model.active{model.pause()}else{model.start()}
                 }.buttonStyle(.borderedProminent).tint(model.active ? .red : .blue)
-                    .disabled(!model.active && model.selected.isEmpty)
+                    .disabled(model.capture == .pausing || !model.playing.isEmpty || (!model.active && model.selected.isEmpty))
             }
             HStack{
-                Circle().fill(model.active ? Color.orange : Color.secondary).frame(width:8,height:8)
+                Circle().fill(model.capture == .on ? Color.orange : Color.secondary).frame(width:8,height:8)
                 Text(model.state)
                 ProgressView(value:model.level).frame(maxWidth:160).tint(.blue)
             }
@@ -128,28 +174,35 @@ struct Notebook:View {
             }.overlay{if model.items.isEmpty {Text("Your first thought will appear here.").foregroundStyle(.secondary)}}
             Text("Saved on this Mac. Pause before playback. Closing this window ends capture.").font(.caption).foregroundStyle(.secondary)
         }.padding(24).frame(minWidth:590,minHeight:500)
-        .onDisappear{model.pause()}
     }
 }
-final class AppDelegate:NSObject,NSApplicationDelegate {
+@MainActor final class AppDelegate:NSObject,NSApplicationDelegate {
     let model=Controller()
+    lazy var panel = MicrophonePanel(model: model)
     func applicationDidFinishLaunching(_ notification:Notification){
         NSApp.setActivationPolicy(.regular);NSApp.activate(ignoringOtherApps:true)
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool {true}
     func applicationShouldTerminate(_ sender:NSApplication)->NSApplication.TerminateReply{
-        model.pause()
+        model.close()
         if model.draft.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty {return .terminateNow}
         model.save()
         return model.draft.isEmpty ? .terminateNow : .terminateCancel
     }
 }
 @main
-struct SpokenNotes:App {
+@MainActor struct SpokenNotes:App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
+    @AppStorage("showFloatingMicrophone") private var showMicrophone = true
     var body: some Scene {
         Window("Spoken Notes Local",id:"notebook"){
             Notebook(model:delegate.model)
+                .background(NotebookWindow(panel: delegate.panel, enabled: showMicrophone))
         }.defaultSize(width:680,height:610)
+        .commands {
+            CommandGroup(after: .toolbar) {
+                Toggle("Show floating microphone", isOn: $showMicrophone)
+            }
+        }
     }
 }

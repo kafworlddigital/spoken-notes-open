@@ -71,7 +71,21 @@ final class SoundGate {
     }
 }
 
-final class Microphone: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
+enum InputEvent {
+    case samples(recording: Bool, level: Double)
+    case saved
+    case stopped(error: String?)
+}
+
+protocol AudioInput: AnyObject {
+    func inputs() -> (devices: [AVCaptureDevice], preferred: String?)
+    func requestAccess(_ completion: @escaping (Bool) -> Void)
+    func start(id: String, outbox: Outbox, report: @escaping (InputEvent) -> Void)
+    func pause()
+    func close()
+}
+
+final class Microphone: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, AudioInput {
     private let queue=DispatchQueue(label:"local.spokennotes.audio",qos:.userInitiated)
     private var session:AVCaptureSession?
     private var gate:SoundGate?
@@ -81,8 +95,15 @@ final class Microphone: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
     private var generation=UUID()
     private let contextLock=NSLock()
     private var category="Mac"
-    var status: (String,Double,Bool)->Void = {_,_,_ in}
-    var saved: ()->Void = {}
+    private var report: ((InputEvent) -> Void)?
+
+    func inputs() -> (devices: [AVCaptureDevice], preferred: String?) {
+        (Self.devices(), AVCaptureDevice.default(for: .audio)?.uniqueID)
+    }
+
+    func requestAccess(_ completion: @escaping (Bool) -> Void) {
+        AVCaptureDevice.requestAccess(for: .audio, completionHandler: completion)
+    }
 
     static func devices()->[AVCaptureDevice] {
         AVCaptureDevice.DiscoverySession(deviceTypes:[.microphone,.external],mediaType:.audio,position:.unspecified)
@@ -96,9 +117,10 @@ final class Microphone: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
     private func currentContext()->String {
         contextLock.lock();defer{contextLock.unlock()};return category
     }
-    func start(id:String,outbox:Outbox){
+    func start(id: String, outbox: Outbox, report: @escaping (InputEvent) -> Void) {
         queue.async { [self] in
-            guard session==nil else{return}
+            guard session == nil else { report(.stopped(error: "Microphone already in use.")); return }
+            self.report = report
             do {
                 guard AVCaptureDevice.authorizationStatus(for:.audio) == .authorized,
                       let device=Self.devices().first(where:{$0.uniqueID==id}) else{throw Problem.audio}
@@ -110,16 +132,17 @@ final class Microphone: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
                 guard s.canAddOutput(output) else {throw Problem.audio}
                 s.addOutput(output)
                 output.setSampleBufferDelegate(self,queue:queue)
-                gate=SoundGate(context:{[weak self] in self?.currentContext() ?? "Mac"}) { [weak self] item,partial in
+                gate=SoundGate(context:{[weak self] in self?.currentContext() ?? "Mac"}) { item,partial in
                     try outbox.write(item,partial:partial)
-                    if !partial {self?.saved()}
+                    if !partial {report(.saved)}
                 }
                 session=s
                 generation=UUID()
                 s.startRunning()
                 guard s.isRunning else{throw Problem.audio}
                 received=Date()
-                status("Listening",0,true)
+                // Running is not proof of input. Only converted samples turn the switch on.
+                meterAt = .distantPast
                 check(generation)
             } catch { finish("Check the microphone and try again") }
         }
@@ -132,9 +155,9 @@ final class Microphone: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
             } else {self.check(token)}
         }
     }
-    func pause(){queue.async{[self] in finish("Paused")}}
-    func close(){queue.sync{finish("Paused")}}
-    private func finish(_ message:String){
+    func pause(){queue.async{[self] in finish(nil)}}
+    func close(){queue.sync{finish(nil)}}
+    private func finish(_ message:String?){
         generation=UUID()
         let old=session
         session=nil
@@ -148,7 +171,8 @@ final class Microphone: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
         } catch {text="The audio device stopped before the last samples arrived."}
         do {try gate?.stop()}catch{text="Could not save the last sound. Check free space."}
         gate=nil;converter=nil
-        status(text,0,false)
+        report?(.stopped(error: text))
+        report = nil
     }
     static func drain(_ converter:AVAudioConverter)throws->Data {
         guard let out=AVAudioPCMBuffer(pcmFormat:converter.outputFormat,frameCapacity:8192) else {throw Problem.audio}
@@ -193,7 +217,7 @@ final class Microphone: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
             let power=try gate.feed(data)
             if now.timeIntervalSince(meterAt)>0.09 {
                 meterAt=now
-                status(gate.id == nil ? "Listening" : "Capturing sound",min(1,sqrt(power*7)),true)
+                report?(.samples(recording: gate.id != nil, level: min(1,sqrt(power*7))))
             }
         } catch {finish("Input or storage problem. Recording paused.")}
     }
